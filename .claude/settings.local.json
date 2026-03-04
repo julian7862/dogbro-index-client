@@ -1,0 +1,11 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npm install:*)",
+      "Bash(tree:*)",
+      "Bash(npm start)",
+      "Bash(lsof:*)",
+      "Bash(chmod:*)"
+    ]
+  }
+}
