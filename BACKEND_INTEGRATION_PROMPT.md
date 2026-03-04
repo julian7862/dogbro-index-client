@@ -1,127 +1,175 @@
-# Backend Integration Prompt for DogBro Market Data
+# Frontend API Documentation - DogBro Market Data
 
-Use this prompt to create the backend service that integrates with the DogBro Market Data frontend.
+This document describes the frontend application and the Socket.IO API it expects from the backend service.
 
 ---
 
-## Project Requirements
+## Frontend Overview
 
-I need you to build a backend market data service that connects to the Taiwan Stock Exchange (TAIFEX) using the Shioaji API and streams real-time options market data to a React frontend via Socket.IO.
+**Repository:** https://github.com/julian7862/dogbro-index-client
+**Technology:** React.js with Socket.IO Client
+**Port:** 3000
+**Backend Expected:** Socket.IO server on port 3001
 
-## Architecture Overview
+## Frontend Project Structure
 
 ```
-React Frontend (Port 3000)
-     ↓ Socket.IO
-Node.js Gateway (Port 3001)
-     ↓ Socket.IO
-Python Market Data Service
-     ↓ Shioaji API
-Taiwan Stock Exchange (TAIFEX)
+dogbro-index-client/
+├── public/
+│   └── index.html              # HTML template
+├── src/
+│   ├── services/
+│   │   └── socketService.js    # Socket.IO connection manager
+│   ├── hooks/
+│   │   └── useMarketData.js    # React hook for market data
+│   ├── App.js                  # Main app with UI components
+│   ├── App.css                 # Styling
+│   ├── index.js                # React entry point
+│   └── index.css               # Global styles
+├── .env                        # Environment config (REACT_APP_GATEWAY_URL)
+├── package.json                # Dependencies
+├── mock-server.js              # Mock server for testing
+├── launch-demo.sh              # Demo launcher script
+└── README.md                   # Documentation
 ```
 
-## Technical Stack
+## Connection Configuration
 
-### Required Technologies:
-- **Python 3.8+** - Core market data service
-- **Shioaji API** - Taiwan stock exchange integration
-- **Node.js** - Socket.IO gateway server
-- **Socket.IO** - Real-time bidirectional communication
-
-### Project Structure:
-```
-dogbro-market-data-backend/
-├── python-service/
-│   ├── src/
-│   │   ├── main.py              # Main Python service
-│   │   ├── shioaji_client.py    # Shioaji API wrapper
-│   │   └── socket_emitter.py    # Socket.IO event emitter
-│   ├── requirements.txt
-│   └── .env
-├── gateway/
-│   ├── server.js                # Node.js Socket.IO gateway
-│   ├── package.json
-│   └── .env
-└── README.md
+### Environment Variable
+```bash
+REACT_APP_GATEWAY_URL=http://localhost:3001
 ```
 
-## Frontend Integration Requirements
+### Socket.IO Client Settings
+```javascript
+{
+  reconnection: true,
+  reconnectionDelay: 1000,
+  reconnectionDelayMax: 10000,
+  reconnectionAttempts: Infinity
+}
+```
 
-The frontend is already built and expects the following Socket.IO events on **port 3001**:
+## Expected Socket.IO Events
 
-### 1. Event: `shioaji_ready`
-**When to emit:** Once when Shioaji API connection is established
-**Purpose:** Notify frontend that service is ready
+The frontend listens for the following events from the backend:
+
+### 1. `shioaji_ready`
+**Trigger:** Emitted once when backend service is ready
+**Purpose:** Indicates service initialization complete
 
 ```javascript
 {
   status: "ready",
-  simulation: boolean,        // true if using simulation mode
-  version: "1.1.4",          // Shioaji version
+  simulation: boolean,        // true if simulation mode
+  version: string,            // e.g., "1.1.4"
   service_type: "market_data"
 }
 ```
 
-### 2. Event: `heartbeat`
-**When to emit:** Every 10 seconds
-**Purpose:** Service health monitoring
+**Frontend Behavior:**
+- Sets `serviceReady` state to `true`
+- Displays "Service: Ready" indicator
+
+---
+
+### 2. `heartbeat`
+**Trigger:** Emitted periodically (recommended: every 3-10 seconds)
+**Purpose:** Service health and status monitoring
 
 ```javascript
 {
   status: "running",
   shioaji_connected: boolean,
   gateway_connected: boolean,
-  current_price: number,      // Current Taiwan index price
+  current_price: number,
   subscribed_contracts: number,
-  timestamp: "2026-03-04T09:00:00.123Z"
+  timestamp: string           // ISO 8601 format
 }
 ```
 
-### 3. Event: `market_tick`
-**When to emit:** Real-time on every price update
-**Purpose:** Live OHLC price data
+**Frontend Behavior:**
+- Updates system status section
+- Displays connection health indicators
+- Shows current price and contract count
+
+**Fallback Values:**
+- If no data: displays `--` for all fields
+
+---
+
+### 3. `market_tick`
+**Trigger:** Real-time on price updates
+**Purpose:** Live OHLC tick data
 
 ```javascript
 {
   exchange: "TAIFEX",
-  code: "TXO123456",         // Contract code
-  datetime: "2026-03-04 09:00:00",
+  code: string,               // e.g., "TXO24030018500C"
+  datetime: string,           // e.g., "2026-03-04 09:00:00"
   open: number,
   high: number,
   low: number,
   close: number,
-  price: number,             // Current price (same as close)
+  price: number,              // Current price (same as close)
   volume: number,
   total_volume: number,
-  timestamp: "2026-03-04T09:00:00.123Z"
+  timestamp: string           // ISO 8601 format
 }
 ```
 
-### 4. Event: `market_bidask`
-**When to emit:** Real-time on order book updates
-**Purpose:** Bid/Ask price levels
+**Frontend Behavior:**
+- Stores in `tickData` state by contract `code`
+- Displays in TickCard component
+- Shows OHLC prices
+- Color-codes price (green if close >= open, red otherwise)
+- Updates every tick
+
+**Fallback Values:**
+- Main price: `99999`
+- OHLC values: `--`
+- Volume: `--`
+- Timestamp: `--:--:--`
+
+---
+
+### 4. `market_bidask`
+**Trigger:** Real-time on order book updates
+**Purpose:** Bid/Ask order book levels
 
 ```javascript
 {
   exchange: "TAIFEX",
-  code: "TXO123456",
-  datetime: "2026-03-04 09:00:00",
-  bid_price: [number, number, number],    // 3-5 levels
-  bid_volume: [number, number, number],
-  ask_price: [number, number, number],
-  ask_volume: [number, number, number],
-  timestamp: "2026-03-04T09:00:00.123Z"
+  code: string,
+  datetime: string,
+  bid_price: number[] | number,    // Array of levels or single value
+  bid_volume: number[] | number,   // Corresponding volumes
+  ask_price: number[] | number,
+  ask_volume: number[] | number,
+  timestamp: string
 }
 ```
 
-### 5. Event: `market_snapshot`
-**When to emit:** Every 5 seconds
-**Purpose:** Market summary data
+**Frontend Behavior:**
+- Stores in `bidaskData` state by contract `code`
+- Displays in OrderBookCard component
+- Shows bid/ask levels with Chinese labels (買/賣)
+- Supports both array (multiple levels) and single value formats
+
+**Fallback Values:**
+- Price/Volume: `--`
+- Timestamp: `--:--:--`
+
+---
+
+### 5. `market_snapshot`
+**Trigger:** Periodic (recommended: every 5 seconds)
+**Purpose:** Market summary and daily statistics
 
 ```javascript
 {
-  code: "TXO123456",
-  name: "台指選擇權 202603 CALL 18500",
+  code: string,
+  name: string,               // e.g., "台指選擇權 202603 CALL 18500"
   open: number,
   high: number,
   low: number,
@@ -129,186 +177,148 @@ The frontend is already built and expects the following Socket.IO events on **po
   volume: number,
   amount: number,
   total_volume: number,
-  timestamp: "2026-03-04T09:00:00.123Z"
+  timestamp: string
 }
 ```
 
-### 6. Event: `python_error`
-**When to emit:** On any error or exception
-**Purpose:** Error reporting
+**Frontend Behavior:**
+- Stores in `snapshotData` state by contract `code`
+- Displays in SnapshotCard component
+- Shows daily high/low, total volume, amount
+
+**Fallback Values:**
+- All numeric fields: `--`
+
+---
+
+### 6. `python_error`
+**Trigger:** On backend errors
+**Purpose:** Error reporting and logging
 
 ```javascript
 {
   error: string,
   message: string,
-  timestamp: "2026-03-04T09:00:00.123Z"
+  timestamp: string
 }
 ```
 
-## Implementation Requirements
-
-### Python Service (Market Data):
-
-1. **Shioaji Integration:**
-   - Authenticate with Shioaji API
-   - Support both live and simulation modes
-   - Subscribe to Taiwan options contracts (TXO)
-   - Handle quote callbacks (tick, bidask)
-   - Implement error handling and reconnection logic
-
-2. **Contract Selection:**
-   - Subscribe to ATM (at-the-money) options contracts
-   - Calculate ATM strike prices based on current index
-   - Subscribe to both CALL and PUT options
-   - Support multiple expiry months
-
-3. **Data Processing:**
-   - Convert Shioaji quote data to frontend format
-   - Calculate OHLC from tick data
-   - Aggregate bid/ask levels
-   - Generate periodic snapshots
-
-4. **Socket.IO Communication:**
-   - Connect to Node.js gateway via Socket.IO
-   - Emit events in real-time as data arrives
-   - Handle disconnections gracefully
-   - Implement heartbeat mechanism
-
-### Node.js Gateway:
-
-1. **Socket.IO Server:**
-   - Listen on port 3001
-   - Handle CORS for frontend (port 3000)
-   - Support multiple client connections
-   - Forward events from Python service to frontend clients
-
-2. **Connection Management:**
-   - Track connected clients
-   - Handle client connect/disconnect
-   - Broadcast events to all connected clients
-   - Implement reconnection logic
-
-3. **Configuration:**
-   - Environment variables for ports
-   - Configurable CORS origins
-   - Logging configuration
-
-## Environment Configuration
-
-### Python Service (.env):
-```bash
-SHIOAJI_API_KEY=your_api_key
-SHIOAJI_SECRET_KEY=your_secret_key
-SHIOAJI_SIMULATION=true
-GATEWAY_URL=http://localhost:3001
-```
-
-### Node.js Gateway (.env):
-```bash
-PORT=3001
-PYTHON_SERVICE_PORT=3002
-CORS_ORIGIN=http://localhost:3000
-```
-
-## Key Features to Implement
-
-1. **Auto-Reconnection:**
-   - Reconnect to Shioaji on connection loss
-   - Reconnect to gateway on connection loss
-   - Resume subscriptions after reconnection
-
-2. **Error Handling:**
-   - Catch and emit all errors to frontend
-   - Log errors to console/file
-   - Graceful degradation on API failures
-
-3. **Performance:**
-   - Efficient data processing
-   - Minimal latency (<100ms)
-   - Handle high-frequency updates
-
-4. **Monitoring:**
-   - Service health checks
-   - Connection status tracking
-   - Performance metrics
-
-## Testing Requirements
-
-1. Create a simulation mode that works without real API credentials
-2. Include sample data generators for testing
-3. Provide unit tests for key functions
-4. Document how to test with frontend
-
-## Documentation Needed
-
-1. **README.md:**
-   - Setup instructions
-   - API credentials configuration
-   - Running the service
-   - Architecture overview
-
-2. **API_GUIDE.md:**
-   - Shioaji API integration details
-   - Contract selection logic
-   - Data transformation details
-
-3. **DEPLOYMENT.md:**
-   - Production deployment guide
-   - Environment setup
-   - Security considerations
-
-## Frontend Repository
-
-The frontend is already complete and available at:
-**https://github.com/julian7862/dogbro-index-client**
-
-Clone it to test integration:
-```bash
-git clone https://github.com/julian7862/dogbro-index-client.git
-cd dogbro-index-client
-npm install
-npm start
-```
-
-The frontend expects the Socket.IO gateway at: `http://localhost:3001`
-
-## Success Criteria
-
-The backend is complete when:
-1. ✅ Python service connects to Shioaji API
-2. ✅ Real-time tick data flows to frontend
-3. ✅ Bid/Ask data updates in real-time
-4. ✅ Snapshots emit every 5 seconds
-5. ✅ Heartbeat shows all connections as active
-6. ✅ Frontend displays live market data
-7. ✅ Error handling works properly
-8. ✅ Reconnection logic is robust
-9. ✅ Documentation is complete
-
-## Additional Context
-
-- This is for Taiwan futures and options market (TAIFEX)
-- Focus on TXO (Taiwan Stock Exchange Options)
-- Real-time data is critical for trading decisions
-- Use Shioaji library: https://sinotrade.github.io/
-- The frontend supports unlimited contracts simultaneously
-
-## Questions to Consider
-
-1. Which Shioaji plan/tier do you have access to?
-2. Do you have API credentials, or should I set up simulation mode?
-3. Which contract expiry months should be tracked?
-4. How many strike prices around ATM should be subscribed?
-5. Should historical data be stored, or only real-time?
+**Frontend Behavior:**
+- Logs to console
+- Can be used for error notifications (currently just logs)
 
 ---
 
-## Example Usage Prompt
+## Frontend UI Components
 
-When you're ready to build this, you can say:
+### StatusIndicator
+- Shows Socket connection status (Connected/Disconnected)
+- Shows Service readiness (Ready/Not Ready)
+- Colors: Green (online) / Red (offline)
 
-> "Build a Python market data service with Node.js gateway that connects to Taiwan Stock Exchange via Shioaji API and streams real-time options data to a React frontend. Follow the specifications in BACKEND_INTEGRATION_PROMPT.md. The frontend is already built at https://github.com/julian7862/dogbro-index-client"
+### HeartbeatDisplay
+- System status
+- Current price
+- Subscribed contracts count
+- Shioaji and Gateway connection indicators
 
-Or simply:
+### TickCard
+- Contract code and exchange
+- Current price (large, color-coded)
+- OHLC prices in grid
+- Volume information
+- Timestamp
 
-> "Build the backend for the DogBro market data project according to BACKEND_INTEGRATION_PROMPT.md"
+### OrderBookCard
+- Contract code
+- Bid levels (green background)
+- Ask levels (red background)
+- Chinese labels: 買 (buy) / 賣 (sell)
+- Timestamp
+
+### SnapshotCard
+- Contract code and name
+- Daily OHLC summary
+- Volume and amount statistics
+
+## Placeholder Behavior
+
+When backend is disconnected or no data is available:
+- Shows 3 placeholder cards per section
+- Main price displays: `99999`
+- Other fields display: `--`
+- Timestamps display: `--:--:--`
+- Status indicators show: Red "Disconnected"
+
+## Testing the Frontend
+
+### With Mock Server (Included)
+```bash
+# Terminal 1
+npm run mock-server
+
+# Terminal 2
+npm start
+```
+
+### With Your Backend
+```bash
+# Ensure your backend Socket.IO server runs on port 3001
+# Then start frontend
+npm start
+```
+
+### Demo Mode (iTerm)
+```bash
+npm run demo
+```
+
+---
+
+## Integration Prompt for Backend
+
+Use this prompt with your backend codebase:
+
+```
+I have a React frontend for real-time Taiwan options market data that expects
+a Socket.IO server on port 3001.
+
+Frontend repository: https://github.com/julian7862/dogbro-index-client
+
+Please integrate my existing backend with this frontend by:
+
+1. Reading the frontend API documentation in BACKEND_INTEGRATION_PROMPT.md
+2. Ensuring the backend emits the following Socket.IO events in the correct format:
+   - shioaji_ready (on startup)
+   - heartbeat (every 3-10 seconds)
+   - market_tick (real-time price updates)
+   - market_bidask (order book updates)
+   - market_snapshot (every 5 seconds)
+   - python_error (on errors)
+
+3. Configuring the Socket.IO server to:
+   - Listen on port 3001
+   - Allow CORS from http://localhost:3000
+   - Handle multiple client connections
+   - Support reconnection
+
+4. Mapping my existing backend data structures to match the frontend's
+   expected event formats as documented above.
+
+The frontend is already complete and running. I just need my backend to
+emit events in the correct format to the correct port.
+```
+
+---
+
+## Quick Reference
+
+| Aspect | Value |
+|--------|-------|
+| Frontend Port | 3000 |
+| Backend Port Expected | 3001 |
+| Protocol | Socket.IO |
+| CORS Origin | http://localhost:3000 |
+| Events to Emit | 6 (ready, heartbeat, tick, bidask, snapshot, error) |
+| Reconnection | Auto (frontend handles) |
+| Fallback Display | 99999 for prices, -- for others |
