@@ -6,6 +6,7 @@ export const useMarketData = () => {
   const [bidaskData, setBidaskData] = useState({});
   const [snapshotData, setSnapshotData] = useState({});
   const [heartbeat, setHeartbeat] = useState(null);
+  const [optionMetadata, setOptionMetadata] = useState(null);
   const [serviceReady, setServiceReady] = useState(false);
   const [connected, setConnected] = useState(false);
 
@@ -41,6 +42,7 @@ export const useMarketData = () => {
     };
 
     const handleSnapshot = (data) => {
+      console.log('Snapshot received:', data.code, data);
       setSnapshotData(prev => ({
         ...prev,
         [data.code]: data
@@ -49,11 +51,21 @@ export const useMarketData = () => {
 
     const handleHeartbeat = (data) => {
       setHeartbeat(data);
+      // Also set serviceReady from heartbeat if shioaji is connected
+      if (data?.shioaji_connected && data?.status === 'running') {
+        setServiceReady(true);
+      }
     };
 
     const handleReady = (data) => {
       console.log('Service ready:', data);
       setServiceReady(true);
+    };
+
+    const handleOptionMetadata = (data) => {
+      console.log('Option metadata received:', data);
+      console.log('Strikes:', data?.strikes);
+      setOptionMetadata(data);
     };
 
     const handleError = (data) => {
@@ -68,6 +80,7 @@ export const useMarketData = () => {
     socketService.on('market_snapshot', handleSnapshot);
     socketService.on('heartbeat', handleHeartbeat);
     socketService.on('shioaji_ready', handleReady);
+    socketService.on('option_metadata', handleOptionMetadata);
     socketService.on('python_error', handleError);
 
     // Cleanup
@@ -79,6 +92,7 @@ export const useMarketData = () => {
       socketService.off('market_snapshot', handleSnapshot);
       socketService.off('heartbeat', handleHeartbeat);
       socketService.off('shioaji_ready', handleReady);
+      socketService.off('option_metadata', handleOptionMetadata);
       socketService.off('python_error', handleError);
       socketService.disconnect();
     };
@@ -89,6 +103,7 @@ export const useMarketData = () => {
     bidaskData,
     snapshotData,
     heartbeat,
+    optionMetadata,
     serviceReady,
     connected
   };

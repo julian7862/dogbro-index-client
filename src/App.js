@@ -1,5 +1,7 @@
 import React from 'react';
 import { useMarketData } from './hooks/useMarketData';
+import MarketMetadata from './components/MarketMetadata';
+import OptionChain from './components/OptionChain';
 import './App.css';
 
 function App() {
@@ -8,6 +10,7 @@ function App() {
     bidaskData,
     snapshotData,
     heartbeat,
+    optionMetadata,
     serviceReady,
     connected
   } = useMarketData();
@@ -29,6 +32,23 @@ function App() {
         <section className="heartbeat-section">
           <h2>System Status</h2>
           <HeartbeatDisplay data={heartbeat} />
+        </section>
+
+        {/* Market Parameters (NEW) */}
+        <section className="metadata-section">
+          <h2>Market Parameters</h2>
+          <MarketMetadata data={optionMetadata} />
+        </section>
+
+        {/* TXO Option Chain (NEW) */}
+        <section className="option-chain-section">
+          <h2>TXO Call Options (16 Strikes)</h2>
+          <OptionChain
+            tickData={tickData}
+            bidaskData={bidaskData}
+            snapshotData={snapshotData}
+            metadata={optionMetadata}
+          />
         </section>
 
         {/* Real-time Tick Data */}

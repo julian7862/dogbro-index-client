@@ -162,3 +162,131 @@ section h2 {
 .offline {
   color: #ff4444;
 }
+
+/* Market Metadata Styles */
+.market-metadata-card {
+  background: #16213e;
+  border-radius: 10px;
+  padding: 20px;
+  box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 20px;
+}
+
+.metadata-item {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.metadata-item label {
+  color: #888;
+  font-size: 12px;
+  text-transform: uppercase;
+}
+
+.metadata-value {
+  font-size: 24px;
+  font-weight: bold;
+  color: #fff;
+}
+
+.metadata-value.futures-month {
+  color: #00d9ff;
+}
+
+.metadata-value.closing-index {
+  color: #00ff88;
+}
+
+.metadata-value.timestamp {
+  font-size: 14px;
+  color: #888;
+}
+
+/* Option Chain Styles */
+.option-chain {
+  background: #16213e;
+  border-radius: 10px;
+  padding: 20px;
+  box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+  overflow-x: auto;
+}
+
+.option-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.option-table th {
+  background: #0f3460;
+  color: #00d9ff;
+  padding: 12px 15px;
+  text-align: right;
+  border-bottom: 2px solid #00d9ff;
+}
+
+.option-table th:first-child {
+  text-align: left;
+}
+
+.option-table td {
+  padding: 10px 15px;
+  text-align: right;
+  border-bottom: 1px solid #2a3f5f;
+}
+
+.option-table td:first-child {
+  text-align: left;
+}
+
+.option-table tbody tr:hover {
+  background: rgba(0, 217, 255, 0.1);
+}
+
+.option-table .atm-row {
+  background: rgba(255, 215, 0, 0.15);
+}
+
+.option-table .atm-row:hover {
+  background: rgba(255, 215, 0, 0.25);
+}
+
+.strike-cell {
+  font-weight: bold;
+  color: #fff;
+}
+
+.atm-badge {
+  display: inline-block;
+  background: #ffd700;
+  color: #000;
+  font-size: 10px;
+  padding: 2px 6px;
+  border-radius: 4px;
+  margin-left: 8px;
+  font-weight: bold;
+}
+
+.price-cell {
+  color: #fff;
+  font-weight: bold;
+}
+
+.bid-cell {
+  color: #00ff88;
+}
+
+.ask-cell {
+  color: #ff4444;
+}
+
+.volume-cell {
+  color: #888;
+}
+
+.placeholder-row td {
+  color: #444;
+}
